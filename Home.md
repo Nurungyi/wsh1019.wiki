@@ -13,5 +13,16 @@ If you're already comfortable with CNNs, you'll recognize this as a simple binar
 >> 이 discriminator neural network의 구조는 기본적인 CNN의 구조로 생각해 볼 수 있다. 이것은은 2개의 convolutional layer와 5 x 5사이즈의 필터, 2개의 fully-connected layer를 가진다. (이 홈페이지에서는 fully-connected layer를 사용한다고 명시되어 있으나, 인풋 레이어 1, 히든레이어 1, 아웃풋이어 1로 구성되어 있다고 생각하시면 됩니다.)
 텐서플로우 함수인 tf.get_variable을 이용해 weight(가중치)와 bias(편향)을 초기화 합니다. 이때, weight는 절단형 정규분포(truncated normal distribution)을 따르며, bias는 0으로 초기화 하였습니다. tf.nn.conv2d()함수는 tensorflow의 기본함수로서, 4개의 argument를 가집니다.(즉 (?, ?, ?, ?) 이렇게 생겼다는 의미입니다.). 첫번째 argument는 input의 사이즈이며, 두번째는 filter의 자리, 마지막은 stride와 padding을 조정하는 argument입니다. stride와 padding은 ouput의 사이즈에 영향을 줍니다. 이미 CNN에 대해 잘아시는 분이라면, 이것을 간단한 이진분류기라고 알아차리셨을겁니다.
 
+Now that we have our discriminator defined, let’s take a look at the generator model. We'll base the overall structure of our model on a simple generator published by Tim O'Shea.
+You can think of the generator as a kind of reverse convolutional neural network. A typical CNN like our discriminator network transforms a 2- or 3-dimensional matrix of pixel values into a single probability. A generator, however, takes a d-dimensional vector of noise and upsamples it to become a 28 x 28 image. ReLU and batch normalization are used to stabilize the outputs of each layer.
+In our generator network, we use three convolutional layers along with interpolation until a 28 x 28 pixel image is formed. (Actually, as you'll see below, we've taken care to form 28 x 28 x 1 images; many TensorFlow tools for dealing with images anticipate that the images will have some number of channels—usually 1 for greyscale images or 3 for RGB color images.)
+At the output layer we add a tf.sigmoid() activation function; this squeezes pixels that would appear grey toward either black or white, resulting in a crisper image.
 
+>> 현재까지 discriminator가 무엇인지에 대해 알아보았으며, 정의해보았는데, 이제는 generator모델에 알아 볼 차례입니다. 이 설명에서는 tim O'Sha가 modeling한 generator모델을 사용할것입니다. generator는 discriminator에서 사용된 CNN (Convoultional Neural Network)와 반대로 생각할 수 있습니다. discriminator에서는 일반적인 CNN처럼, 이미지를 하나의 확률값으로 변화시킵니다. 하지만 generator는 noise data(latent vector)를 28 x 28 이미지의 사이즈로 변화시킵니다. ReLU와 Batch Normalization이 더 나은 결과물(28 x 28)을 만들 수 있게 사용될 수 있습니다.
+현재 이 페이지에서는 28 x 28이미지를 만들기 위해 3개의 convolutional layer를 사용했습니다. output 레이어엣에서는 sigmoid함수가 적용되었으며, 이 함수는 픽셀을 압축시켜서 회색이 검은색 또는 흰색이 되도록할것입니다.
 
+Generating a sample image
+Now we’ve defined both the generator and discriminator functions. Let’s see what a sample output from an untrained generator looks like.
+We need to open a TensorFlow session and create a placeholder for the input to our generator. The shape of the placeholder will be None x z_dimensions. The None keyword means that the value can be determined at session runtime. We normally have None as our first dimension so that we can have variable batch sizes. (With a batch size of 50, the input to the generator would be 50 x 100). With the None keywoard, we don't have to specify batch_size until later.
+
+현재까지 generator와 discriminator에 대해 정의했는데, 이번에는 학습되지 않은 generator로부터 생성된 output을 보겠습니다.
