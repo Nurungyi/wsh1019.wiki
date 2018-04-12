@@ -35,3 +35,25 @@ Now, we create a variable (generated_image_output) that holds the output of the 
 Next, we initialize all the variables, feed our z_batch into the placeholder, and run the session.
 The sess.run() function has two arguments. The first is called the "fetches" argument; it defines the value you're interested in computing. In our case, we want to see what the output of the generator is. If you look back at the last code snippet, you'll see that the output of the generator function is stored in generated_image_output, so we'll use generated_image_output for our first argument.
 The second argument takes a dictionary of inputs that are substituted into the graph when it runs. This is where we feed in our placeholders. In our example, we need to feed our z_batch variable into the z_placeholder that we defined earlier. As before, we'll view the image by reshaping it to 28 x 28 pixels and show it with PyPlot.
+
+>> 다음은 모든 변수들(weight와 bias)를 초기화 할것입니다. z_batch를 placeholder에 넣고, session을 실행합니다.
+sess.run()은 두가지의 arguments를 가집니다. 첫번째 argument는 fetches argument입니다. 이것은 원하는 value를 행시키는것 입니다. 우리의 코드에서는 generator가 어떤것을 생산했는지 보는것을 원했습니다. 이전의 코드에서 보면, generator 함수가 생산한 output을 generated_image_output에서 볼수 있습니다. 우리는 첫번째 argument에 이 generated_image_ouput을 사용할것입니다.
+
+두번째 argument는 input의 dictionary를 가지고 있습니다. 이를 위해 우리는 z_placeholder에 z_batch varible값을 넣어줍니다. 그리고 우리는 이 이미지를 28 x 28로 reshaping해 PyPlot을 이용해 이 이미지를 볼 수 있습니다.
+
+That looks like noise, right? Now we need to train the weights and biases in the generator network to convert random numbers into recognizable digits. Let's look at loss functions and optimization!
+
+>> 이것을 실행하게되면 generator로부터 생성된 fake data를 볼 수 있습니다. 즉, noise data(latent vector)가 generator에 의해 fake data가 되었습니다. 하지만 이것을 숫자로 볼 수 없기 때문에, 우리는 weights와 biases를 최적화 해줘야합니다. 이제 손실함수와 최적화에 대해 이야기 해보겠습니다.
+
+Training a GAN
+One of the trickiest parts of building and tuning GANs is that they have two loss functions: one that encourages the generator to create better images, and the other that encourages the discriminator to distinguish generated images from real images.
+We train both the generator and the discriminator simultaneously. As the discriminator gets better at distinguishing real images from generated images, the generator is able to better tune its weights and biases to generate convincing images.
+Here are the inputs and outputs for our networks.
+
+>> GAN에서 가장 힘든 파트는 GAN의 두 손실함수를 만들고, 이것을 이용해 변수(weight와 bias)를 튜닝하는것입니다. 두 가지 손실함수 중 하나의 손실함수는 generator가 더 나은이미지를 만들수 있게하고, 다른 하나는 discriminator가 generator가 생산한 fake이미지와 real image를 구별하는 능력을 향상하기 위해 사용됩니다. 우리는 generator와 discriminator를 동시에 훈련시키겠습니다. discriminator가 real이미지와 fake이미지를 잘 구별한다면, generator 또한 실제 같은 fake data를 만들기 위한 최고의 weights와 biases를 가질 수 있습니다. 밑에 코드를 참조해주세요.
+
+So, let’s first think about what we want out of our networks. The discriminator's goal is to correctly label real MNIST images as real (return a higher output) and generated images as fake (return a lower output). We'll calculate two losses for the discriminator: one loss that compares Dx and 1 for real images from the MNIST set, as well as a loss that compares Dg and 0 for images from the generator. We'll do this with TensorFlow's tf.nn.sigmoid_cross_entropy_with_logits() function, which calculates the cross-entropy losses between Dx and 1 and between Dg and 0.
+sigmoid_cross_entropy_with_logits operates on unscaled values rather than probability values from 0 to 1. Take a look at the last line of our discriminator: there's no softmax or sigmoid layer at the end. GANs can fail if their discriminators "saturate," or become confident enough to return exactly 0 when they're given a generated image; that leaves the discriminator without a useful gradient to descend.
+The tf.reduce_mean() function takes the mean value of all of the components in the matrix returned by the cross-entropy function. This is a way of reducing the loss to a single scalar value, instead of a vector or matrix.
+
+>> 우리의 각각의 네트워크(discriminator 네트워크, generator 네트워크)에 대해 생각해봅시다. discriminator network의 목표는 실제의 MNIST데이터를 실제 MNIST데이터라고 맞춰야합니다. 즉, discriminator network의 output이 높아야합니다. 또한, generator가 생산한 이미지를 fake라고 생각해야합니다. 즉, 이 값이 output에서 낮은값으로 내놓아야합니다. 우리는 discriminator에 대한 두 손실함수를 계산할것입니다. 하나의 손실함수는 Dx와 비교할것이고,
