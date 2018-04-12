@@ -25,4 +25,13 @@ Generating a sample image
 Now we’ve defined both the generator and discriminator functions. Let’s see what a sample output from an untrained generator looks like.
 We need to open a TensorFlow session and create a placeholder for the input to our generator. The shape of the placeholder will be None x z_dimensions. The None keyword means that the value can be determined at session runtime. We normally have None as our first dimension so that we can have variable batch sizes. (With a batch size of 50, the input to the generator would be 50 x 100). With the None keywoard, we don't have to specify batch_size until later.
 
-현재까지 generator와 discriminator에 대해 정의했는데, 이번에는 학습되지 않은 generator로부터 생성된 output을 보겠습니다.
+>> 현재까지 generator와 discriminator에 대해 정의했는데, 이번에는 학습되지 않은 generator로부터 생성된 output을 보겠습니다.
+텐서플로우 세션을 열어야하고, generator의 input에 data를 넣기 위한 placeholder를 준비해야합니다. placeholder의 사이즈는 None x z_dimensions이 될것 입니다. 여기서 None은 데이터의 개수며, None으로 하면 tensorflow에서 알아서 계산합니다.(김성훈 교수님 강의에서 그러군요.) 일단 이 값을 None으로 두고, 나중에 50개의 batch사이즈로 이 값을 feed_dict할 것 입니다. 즉, 총 5000개의 noise data를 50개의 batch사이즈로 100으로 쪼개서 학습시킬 것입니다. 그리고 z_dimensions은 noise(latent vector)의 사이즈가 입니다.
+
+Now, we create a variable (generated_image_output) that holds the output of the generator, and we'll also initialize the random noise vector that we're going to use as input. The np.random.normal() function has three arguments. The first and second define the mean and standard deviation for the normal distribution (0 and 1 in our case), and the third defines the the shape of the vector (1 x 100).
+
+>> 우리는 덜 훈련된 generator로 output을 생산해봤습니다. 그리고 무작위로 noise vector(이 값은 generator의 input으로 사용됩니다.)를 생산했습니다. np.random.normal()함수는 세가지의 arguments를 가집니다. 첫번째와 두번째는 평균과 표준편차를 의미합니다. 이 함수는 사용자가 입력한 평균과 표준편차를 따르는 데이터를 생산합니다. 일반적으로 평균은 0, 표준편차는 1로 합니다. 이 의미는 표준정규분포를 따른다고 가정하는것입니다. 그리고 세번째 argument는 vector(noise 데이터)의 사이즈를 의미합니다.
+
+Next, we initialize all the variables, feed our z_batch into the placeholder, and run the session.
+The sess.run() function has two arguments. The first is called the "fetches" argument; it defines the value you're interested in computing. In our case, we want to see what the output of the generator is. If you look back at the last code snippet, you'll see that the output of the generator function is stored in generated_image_output, so we'll use generated_image_output for our first argument.
+The second argument takes a dictionary of inputs that are substituted into the graph when it runs. This is where we feed in our placeholders. In our example, we need to feed our z_batch variable into the z_placeholder that we defined earlier. As before, we'll view the image by reshaping it to 28 x 28 pixels and show it with PyPlot.
