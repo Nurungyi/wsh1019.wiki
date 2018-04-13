@@ -56,4 +56,29 @@ So, let’s first think about what we want out of our networks. The discriminato
 sigmoid_cross_entropy_with_logits operates on unscaled values rather than probability values from 0 to 1. Take a look at the last line of our discriminator: there's no softmax or sigmoid layer at the end. GANs can fail if their discriminators "saturate," or become confident enough to return exactly 0 when they're given a generated image; that leaves the discriminator without a useful gradient to descend.
 The tf.reduce_mean() function takes the mean value of all of the components in the matrix returned by the cross-entropy function. This is a way of reducing the loss to a single scalar value, instead of a vector or matrix.
 
->> 우리의 각각의 네트워크(discriminator 네트워크, generator 네트워크)에 대해 생각해봅시다. discriminator network의 목표는 실제의 MNIST데이터를 실제 MNIST데이터라고 맞춰야합니다. 즉, discriminator network의 output이 높아야합니다. 또한, generator가 생산한 이미지를 fake라고 생각해야합니다. 즉, 이 값이 output에서 낮은값으로 내놓아야합니다. 우리는 discriminator에 대한 두 손실함수를 계산할것입니다. 하나의 손실함수는 Dx와 비교할것이고,
+>> 우리의 각각의 네트워크(discriminator 네트워크, generator 네트워크)에 대해 생각해봅시다. discriminator network의 목표는 실제의 MNIST데이터를 실제 MNIST데이터라고 맞춰야합니다. 즉, discriminator network의 output이 높아야합니다. 또한, generator가 생산한 이미지를 fake라고 생각해야합니다. 즉, 이 값이 output에서 낮은값으로 내놓아야합니다. 우리는 discriminator에 대한 두 손실함수를 계산할것입니다. 하나의 손실함수는 Dx(진짜 이미지이면 아웃풋값 1)와 비교할것이고, Dg(가짜 이미이지면 아웃풋값 0)와도 비교할것입니다.tf.nn.sigmoid_cross_entropy_with_logits()을적용해 Dx와 1의값. Dg와 0의 값을 계산합니다. sigmoid_cross_entropy_with_logits operates on unscaled values rather than probability values from 0 to 1. discriminator의 마지막 줄에는 소프트맥스함수 또는 시그모이드 함수가 없습니다. GAN이 잘학습되지 않은 경우는 discriminator가 포화(saturate)이거나 generator로부터 생상된 fake이미지를 정확하게 0으로 판정할 때 입니다. that leaves the discriminator without a useful gradient to descend.
+tf.reduce_mean()함수는 cross-entropy함수가 적용된 값들(행렬 형태)의 모든 원소를 다 더해 평균을 냅니다. This is a way of reducing the loss to a single scalar value, instead of a vector or matrix.
+
+Now let's set up the generator's loss function. We want the generator network to create images that will fool the discriminator: the generator wants the discriminator to output a value close to 1 when it's given an image from the generator. Therefore, we want to compute the loss between Dg and 1.
+
+>> 이제 generator의 손실함수를 설정해야합니다. generator가 생성한 이미지는 discriminator를 속일수 있어야합다. 따라서 generator가 만든 fake이미지를 discriminator가 1에 가까운 값으로 판별을 하게끔 만들어야합니다. 그러므로 우리는 generator의 손실함수를 Dg와 1사이로 설정합니다.
+
+Now that we have our loss functions, we need to define our optimizers. The optimizer for the generator network needs to only update the generator’s weights, not those of the discriminator. Likewise, when we train the discriminator, we want to hold the generator's weights fixed.
+In order to make this distinction, we need to create two lists of variables, one with the discriminator’s weights and biases, and another with the generator’s weights and biases. This is where naming all of your TensorFlow variables with a thoughtful scheme can come in handy.
+
+>> 이제 optimizer도 정의해야합다. generator network의 optimizer는 generator의 가중치를 업데이트합니다(discriminator의 업데이트는 신경쓰지 않습니다. discriminator가 습할때는 generator의 가중치는 변하지 않습니다.
+이 차이를 만들기 위해, 우리는 2개의 변수를 담을 리스트를 만드듭닏니다. 하나는 discriminator의 가중치와 편향, 다른하는 generator의 가중치와 편향입니다. 이 리스트안에는 우리가 tensorflow에서 작성한 모든 variables(업데이트가 되야하는 값)들이 들어갑니다.
+
+Next, we specify our two optimizers. Adam is usually the optimization algorithm of choice for GANs; it utilizes adaptive learning rates and momentum. We call Adam's minimize function and also specify the variables that we want it to update—the generator's weights and biases when we train the generator, and the discriminator's weights and biases when we train the discriminator.
+We're setting up two different training operations for the discriminator here: one that trains the discriminator on real images and one that trains the discriminator on fake images. It's sometimes useful to use different learning rates for these two training operations, or to use them separately to regulate learning in other ways.
+
+>> Adam optimizer는 GAN의 optimizer로 사용됩니다. 이것은 학습과 momentum을 활용하는 방식입니다. 우리는 discriminator에 대한 2가지 다른 훈련 operation을 설정할것입니다. 하나는 real image를 학습하는 discriminator고, 다른하나는 fake이미지에 대한 학습을 진행합니다. (이게 하나의 discriminator가 이 두가지 일을 하는듯). 이 두가지를 학습할때 각각의 다른 learning rate를 적용할 수 있습다. 또는 보다 나은 학습을 위해 이 둘을 분리해서 사용할 수도 있습니다.
+
+It can be tricky to get GANs to converge, and moreover they often need to train for a very long time. TensorBoard is useful for tracking the training process; it can graph scalar properties like losses, display sample images during training, and illustrate the topology of the neural networks.
+If you run this script on your own machine, include the cell below. Then, in a terminal window, run tensorboard --logdir=tensorboard/ and open TensorBoard by visiting http://localhost:6006 in your web browser.
+
+And now we iterate. We begin by briefly giving the discriminator some initial training; this helps it develop a gradient that's useful to the generator.
+Then we move on to the main training loop. When we train the generator, we’ll feed a random z vector into the generator and pass its output to the discriminator (this is the Dg variable we specified earlier). The generator’s weights and biases will be updated in order to produce images that the discriminator is more likely to classify as real.
+To train the discriminator, we’ll feed it a batch of images from the MNIST set to serve as the positive examples, and then train the discriminator again on generated images, using them as negative examples. Remember that as the generator improves its output, the discriminator continues to learn to classify the improved generator images as fake.
+Because it takes a long time to train a GAN, we recommend not running this code block if you're going through this tutorial for the first time. Instead, follow along but then run the following code block, which loads a pre-trained model for us to continue the tutorial. 
+If you want to run this code yourself, prepare to wait: it takes about 3 hours on a fast GPU, but could take ten times that long on a desktop CPU.
