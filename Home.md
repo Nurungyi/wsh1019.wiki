@@ -77,8 +77,29 @@ We're setting up two different training operations for the discriminator here: o
 It can be tricky to get GANs to converge, and moreover they often need to train for a very long time. TensorBoard is useful for tracking the training process; it can graph scalar properties like losses, display sample images during training, and illustrate the topology of the neural networks.
 If you run this script on your own machine, include the cell below. Then, in a terminal window, run tensorboard --logdir=tensorboard/ and open TensorBoard by visiting http://localhost:6006 in your web browser.
 
+>> GAN의 학습은 까다롭습니다. 그리고 오랜시간동안의 학습이 필요합니다. 이런상황에서 TensorBoard를 활용하시면 이러한 과정을 한눈에 볼수 있습니다.
+
 And now we iterate. We begin by briefly giving the discriminator some initial training; this helps it develop a gradient that's useful to the generator.
 Then we move on to the main training loop. When we train the generator, we’ll feed a random z vector into the generator and pass its output to the discriminator (this is the Dg variable we specified earlier). The generator’s weights and biases will be updated in order to produce images that the discriminator is more likely to classify as real.
+
+>> 우리는 discriminator에게 어느정도의 초기학습을 진행시키고 시작할것입니다.(discriminator를 먼저 학습시키고 시작하는듯). 이것은 generator의 기울기를 개발하는데 유용할것입니다. 그런다음 main 학습을 반복합니다. generator을 학습시킬때, 우리는 random z vector를 generator에게 주고, 이 결과물(fake image)를 discriminator에게 전달합니다(이 output은 우리가 초기에 정의내렸던 Dg variable)입니다. 더 진짜 같은 이미지를 생산하기 위해 generator의 가중치 그리고 편향은 업데이트가 됩니다. 결국엔 이 과정을 거쳐 discriminator는 generator가 생산한 fake image를 real image로 판단합니다.
+
 To train the discriminator, we’ll feed it a batch of images from the MNIST set to serve as the positive examples, and then train the discriminator again on generated images, using them as negative examples. Remember that as the generator improves its output, the discriminator continues to learn to classify the improved generator images as fake.
 Because it takes a long time to train a GAN, we recommend not running this code block if you're going through this tutorial for the first time. Instead, follow along but then run the following code block, which loads a pre-trained model for us to continue the tutorial. 
 If you want to run this code yourself, prepare to wait: it takes about 3 hours on a fast GPU, but could take ten times that long on a desktop CPU.
+
+>> discriminator의 학습은 MNIST 데이터셋을 배치사이즈단위로 import합니다. 이때의 학습은 real image(positive examples)에 대한 학습(을 합니다. 그런다음 discriminator는 fake이미지에 대한 훈련을 합니다. 이때 사용되는 데이터셋은 fake image(negative examples)을 학습합니다. generator는 진짜 같은 fake image를 만드는 능력을 향상하는동안, discriminator 또한, generator가 생산한 진화된 fake image를 fake image로 분류하는 법을 학습할것입니다. 이 튜토리얼에서 사용된 GAN을 학습시키는데 오랜시간이 걸리기 때문에, 이 코드를 처음학습하는거라면 우리는 이 코드를 실행시키는것을 추천하지 않습니다. 우리의 코드를 직접적으로 따라하는게 아니라, pre-trained model을 로드하여 이용해 주세요. 이 코드를 GPU에서 돌리면 3시간이걸리고, 일반 데스크탑에서는 더 걸릴것입니다.
+
+Because it can take so long to train a GAN, we recommend that you skip the cell above and execute the following cell. It loads a model that we've already trained for several hours on a fast GPU machine, and lets you experiment with the output of a trained GAN.
+
+>> 우리는 이미 pre-trained된 모델을 제공합니다.
+
+Training difficulties
+GANs are notoriously difficult to train. Without the right hyperparameters, network architecture, and training procedure, the discriminator can overpower the generator, or vice-versa.
+In one common failure mode, the discriminator overpowers the generator, classifying generated images as fake with absolute certainty. When the discriminator responds with absolute certainty, it leaves no gradient for the generator to descend. This is partly why we built our discriminator to produce unscaled output rather than passing its output through a sigmoid function that would push its evaluation toward either 0 or 1.
+In another common failure mode, known as mode collapse, the generator discovers and exploits some weakness in the discriminator. You can recognize mode collapse in your GAN if it generates many very similar images regardless of variation in the generator input z. Mode collapse can sometimes be corrected by "strengthening" the discriminator in some way—for instance, by adjusting its training rate or by reconfiguring its layers.
+Researchers have identified a handful of "GAN hacks" that can be helpful in building stable GANs.
+
+>> 훈련에서 있어 어려운점
+GAN을 이용한 학습은 어렵습니다. 적절한 hyper parameters, network architecture, 그리고 훈련 절차 없다면, discriminator가 generator를 압도하거나, 비등비등할 수 있습니다. 한 실패사례는, discriminator가 generator가 생산한 fake data를 fake data를 너무 쉽게 구분해버린겁니다. discriminator가 fake data를 너무 쉽게 구별한 경우, generator 기울기(gradient)가 없어지게됩니다(즉 0이 된다는 뜻) 이것은 시그모이드 함수를 통과하는 대신에, discriminator가 unscaled output을 생산하는 이유입니다..
+또다른 실패사례는, generator가 discriminator의 약점을 이용하는것입다. generator가 input z를 가지고 편차가 없는 비슷한 이미지를 많이 생산해낸다면, GAN에서 mode collapse가 발생할 수 있습니다. mode collapse 해결되어질 수 있습다. discriminator의 학습이 잘된다면. 또한 training rate나 layer의 구조를 조정해서 해결이 될수도 있습니다.
